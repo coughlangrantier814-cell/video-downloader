@@ -21,8 +21,17 @@ import yt_patches
 yt_patches.apply()
 
 APP_NAME = "视频下载器"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ENGINE_VERSION = getattr(getattr(yt_dlp, "version", None), "__version__", "?")
+
+THEME_IDS = ("light", "dark", "ocean", "forest", "sakura", "sunset", "custom")
+DEFAULT_CUSTOM_COLORS = {
+    "bg": "#f2f4f7",
+    "card": "#ffffff",
+    "text": "#1b1f26",
+    "accent": "#2f6bff",
+}
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # 画质选项：(配置值, 显示名)
 QUALITY_OPTIONS = [
@@ -57,6 +66,8 @@ DEFAULT_CONFIG = {
     "open_when_done": False,
     "show_log": False,
     "geometry": "",
+    "theme": "light",
+    "custom_colors": dict(DEFAULT_CUSTOM_COLORS),
 }
 
 _POST_PROCESSORS = {
@@ -160,7 +171,7 @@ def cached_cookie_file(url: str) -> str:
 
 
 def load_config() -> dict:
-    cfg = dict(DEFAULT_CONFIG)
+    cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULT_CONFIG.items()}
     path = config_dir() / "config.json"
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -169,12 +180,32 @@ def load_config() -> dict:
             cfg.update({k: v for k, v in data.items() if k in DEFAULT_CONFIG})
     except (OSError, ValueError):
         pass
-    if not cfg.get("save_dir"):
+    if not isinstance(cfg.get("save_dir"), str) or not cfg["save_dir"].strip():
         cfg["save_dir"] = default_download_dir()
     if cfg.get("quality") not in {key for key, _ in QUALITY_OPTIONS}:
         cfg["quality"] = "best"
     if cfg.get("cookies_browser") not in BROWSERS:
         cfg["cookies_browser"] = "不使用"
+    if not isinstance(cfg.get("proxy"), str):
+        cfg["proxy"] = ""
+    for key in ("playlist", "subtitles", "open_when_done", "show_log"):
+        cfg[key] = bool(cfg.get(key))
+    try:
+        cfg["fragments"] = max(1, min(8, int(cfg.get("fragments", 4) or 4)))
+    except (TypeError, ValueError):
+        cfg["fragments"] = 4
+    if not isinstance(cfg.get("geometry"), str) or len(cfg["geometry"]) > 40:
+        cfg["geometry"] = ""
+    if cfg.get("theme") not in THEME_IDS:
+        cfg["theme"] = "light"
+    custom = cfg.get("custom_colors")
+    if not isinstance(custom, dict):
+        custom = {}
+    clean_custom = {}
+    for key, default in DEFAULT_CUSTOM_COLORS.items():
+        value = custom.get(key)
+        clean_custom[key] = value if isinstance(value, str) and _HEX_COLOR_RE.match(value) else default
+    cfg["custom_colors"] = clean_custom
     return cfg
 
 

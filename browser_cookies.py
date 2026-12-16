@@ -140,12 +140,14 @@ def extract_cookies(domains, exe="", user_data=None, profile="Default",
         exe,
         "--headless=new",
         "--remote-debugging-port=0",
+        "--remote-debugging-address=127.0.0.1",
         f"--user-data-dir={user_data}",
         "--profile-directory=" + profile,
         "--no-first-run",
         "--no-default-browser-check",
         "--remote-allow-origins=*",
         "--disable-gpu",
+        "--disable-extensions",
         "about:blank",
     ]
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL,
@@ -155,6 +157,8 @@ def extract_cookies(domains, exe="", user_data=None, profile="Default",
         port, ws_path = _read_devtools_port(port_file, timeout)
         if not port:
             raise RuntimeError("浏览器启动超时（Edge 可能仍在后台运行）")
+        if not ws_path.startswith("/devtools/browser/"):
+            raise RuntimeError("DevTools 端口文件格式异常")
         ws = websocket.create_connection(
             f"ws://127.0.0.1:{port}{ws_path}", timeout=15, suppress_origin=True)
         result = _cdp_call(ws, 1, "Storage.getCookies")["result"]["cookies"]

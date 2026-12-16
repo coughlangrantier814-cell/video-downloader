@@ -13,24 +13,168 @@ import traceback
 import tkinter as tk
 import tkinter.font as tkfont
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import colorchooser, filedialog, messagebox, ttk
 from urllib.parse import urlsplit
 
 import browser_cookies
-from core import (APP_NAME, BROWSERS, ENGINE_VERSION, QUALITY_OPTIONS, VERSION,
-                  DownloadEngine, QueueLogger, cached_cookie_file,
+from core import (APP_NAME, BROWSERS, DEFAULT_CUSTOM_COLORS, ENGINE_VERSION,
+                  QUALITY_OPTIONS, THEME_IDS, VERSION, DownloadEngine,
+                  QueueLogger, app_base_dir, cached_cookie_file,
                   cookie_cache_dir, find_ffmpeg, load_config, save_config)
 
-BG = "#f2f4f7"
-CARD = "#ffffff"
-BORDER = "#e1e5eb"
-TEXT = "#1b1f26"
-MUTED = "#8b93a1"
-ACCENT = "#2f6bff"
-ACCENT_DARK = "#1f57e0"
-OK = "#0b8a4b"
-ERR = "#d93b30"
 FONT_NAME = "Microsoft YaHei UI"
+
+# 当前主题配色（运行期由 apply_palette 更新）
+BG = CARD = BORDER = TEXT = MUTED = ACCENT = ACCENT_DARK = OK = ERR = ""
+HINT = LABEL_FG = INPUT_BG = ENTRY_BG = TROUGH = HEADING_BG = HEADING_FG = ""
+HEADING_HOVER = SELECT_BG = CHECK_OFF = ARROW = LOG_BG = LOG_FG = ""
+BTN_BG = BTN_FG = BTN_HOVER = BTN_PRESS = BTN_DISABLED_BG = BTN_DISABLED_FG = ""
+GHOST_BG = GHOST_FG = GHOST_HOVER = GHOST_PRESS = ""
+PICK_BG = PICK_BORDER = PICK_HOVER = PICK_PRESS = PRIMARY_DISABLED = ""
+
+THEME_LABELS = {
+    "light": "经典浅色",
+    "dark": "暗夜黑",
+    "ocean": "海洋蓝",
+    "forest": "森林绿",
+    "sakura": "樱花粉",
+    "sunset": "暖阳橙",
+    "custom": "自定义",
+}
+
+_THEME_CORES = {
+    "light": {
+        "bg": "#f2f4f7", "card": "#ffffff", "text": "#1b1f26",
+        "accent": "#2f6bff", "accent_dark": "#1f57e0",
+        "ok": "#0b8a4b", "err": "#d93b30", "log_bg": "#11161f",
+    },
+    "dark": {
+        "bg": "#14161b", "card": "#1e2229", "text": "#e6ebf3",
+        "accent": "#4f8cff", "accent_dark": "#2f6bd6",
+        "ok": "#4cc38a", "err": "#ff6b6b", "log_bg": "#0d1117",
+    },
+    "ocean": {
+        "bg": "#e8f2f8", "card": "#ffffff", "text": "#14303f",
+        "accent": "#0e7ab8", "accent_dark": "#0a5f91",
+        "ok": "#147a55", "err": "#c0392b", "log_bg": "#0a1e28",
+    },
+    "forest": {
+        "bg": "#eaf3ec", "card": "#ffffff", "text": "#1b2e22",
+        "accent": "#1f8a5b", "accent_dark": "#166b46",
+        "ok": "#1f8a5b", "err": "#c0392b", "log_bg": "#0c1a12",
+    },
+    "sakura": {
+        "bg": "#fbeef4", "card": "#ffffff", "text": "#3a1f2d",
+        "accent": "#d94f8a", "accent_dark": "#b83a72",
+        "ok": "#2f8a5b", "err": "#d93b30", "log_bg": "#1a1015",
+    },
+    "sunset": {
+        "bg": "#fdf1e6", "card": "#fffaf4", "text": "#3a2718",
+        "accent": "#e07a2e", "accent_dark": "#b85f1c",
+        "ok": "#2f8a5b", "err": "#c0392b", "log_bg": "#1c130c",
+    },
+}
+
+
+def is_valid_color(value) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"#[0-9a-fA-F]{6}", value))
+
+
+def _hex_to_rgb(color: str):
+    color = color.lstrip("#")
+    return tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _rgb_to_hex(rgb) -> str:
+    return "#%02x%02x%02x" % tuple(max(0, min(255, int(round(c)))) for c in rgb)
+
+
+def _mix(c1: str, c2: str, t: float) -> str:
+    a, b = _hex_to_rgb(c1), _hex_to_rgb(c2)
+    return _rgb_to_hex(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def _luminance(color: str) -> float:
+    r, g, b = _hex_to_rgb(color)
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def _make_palette(core: dict) -> dict:
+    dark = _luminance(core["bg"]) < 128
+    p = dict(core)
+    p["muted"] = _mix(core["text"], core["bg"], 0.45)
+    p["hint"] = _mix(core["text"], core["bg"], 0.62)
+    p["label"] = _mix(core["text"], core["bg"], 0.22)
+    p["border"] = _mix(core["card"], core["text"], 0.12)
+    p["input"] = _mix(core["card"], core["bg"], 0.28)
+    p["entry"] = core["card"]
+    p["ghost"] = core["bg"]
+    p["ghost_fg"] = p["label"]
+    p["ghost_hover"] = _mix(core["bg"], core["text"], 0.12 if dark else 0.06)
+    p["ghost_press"] = _mix(core["bg"], core["text"], 0.18 if dark else 0.10)
+    p["pick_bg"] = _mix(core["card"], core["accent"], 0.14)
+    p["pick_border"] = _mix(core["card"], core["accent"], 0.38)
+    p["pick_hover"] = _mix(core["card"], core["accent"], 0.22)
+    p["pick_press"] = _mix(core["card"], core["accent"], 0.30)
+    p["btn"] = core["card"]
+    p["btn_fg"] = p["label"]
+    p["btn_hover"] = _mix(core["card"], core["accent"], 0.10)
+    p["btn_press"] = _mix(core["card"], core["accent"], 0.18)
+    p["btn_disabled_bg"] = _mix(core["card"], core["bg"], 0.5)
+    p["btn_disabled_fg"] = p["muted"]
+    p["primary_disabled"] = _mix(core["card"], core["accent"], 0.45)
+    p["trough"] = _mix(core["bg"], core["text"], 0.08)
+    p["heading_bg"] = _mix(core["card"], core["bg"], 0.35)
+    p["heading_fg"] = p["label"]
+    p["heading_hover"] = _mix(core["card"], core["text"], 0.08)
+    p["select_bg"] = _mix(core["card"], core["accent"], 0.18)
+    p["check_off"] = core["card"]
+    p["arrow"] = p["muted"]
+    p["log_fg"] = "#cfd8e6"
+    p["accent_dark"] = core.get("accent_dark") or _mix(core["accent"], "#000000", 0.18)
+    return p
+
+
+def build_palette(theme: str, custom=None) -> dict:
+    custom = custom or {}
+    if theme == "custom":
+        core = {
+            "bg": custom.get("bg") if is_valid_color(custom.get("bg")) else DEFAULT_CUSTOM_COLORS["bg"],
+            "card": custom.get("card") if is_valid_color(custom.get("card")) else DEFAULT_CUSTOM_COLORS["card"],
+            "text": custom.get("text") if is_valid_color(custom.get("text")) else DEFAULT_CUSTOM_COLORS["text"],
+            "accent": custom.get("accent") if is_valid_color(custom.get("accent")) else DEFAULT_CUSTOM_COLORS["accent"],
+        }
+        core["accent_dark"] = _mix(core["accent"], "#000000", 0.20)
+        dark = _luminance(core["bg"]) < 128
+        core["ok"] = "#4cc38a" if dark else "#0b8a4b"
+        core["err"] = "#ff6b6b" if dark else "#d93b30"
+        core["log_bg"] = "#0d1117" if dark else "#11161f"
+    else:
+        core = dict(_THEME_CORES.get(theme, _THEME_CORES["light"]))
+    return _make_palette(core)
+
+
+def apply_palette(p: dict) -> None:
+    global BG, CARD, BORDER, TEXT, MUTED, ACCENT, ACCENT_DARK, OK, ERR
+    global HINT, LABEL_FG, INPUT_BG, ENTRY_BG, TROUGH, HEADING_BG, HEADING_FG
+    global HEADING_HOVER, SELECT_BG, CHECK_OFF, ARROW, LOG_BG, LOG_FG
+    global BTN_BG, BTN_FG, BTN_HOVER, BTN_PRESS, BTN_DISABLED_BG, BTN_DISABLED_FG
+    global GHOST_BG, GHOST_FG, GHOST_HOVER, GHOST_PRESS
+    global PICK_BG, PICK_BORDER, PICK_HOVER, PICK_PRESS, PRIMARY_DISABLED
+    BG, CARD, BORDER, TEXT, MUTED = p["bg"], p["card"], p["border"], p["text"], p["muted"]
+    ACCENT, ACCENT_DARK, OK, ERR = p["accent"], p["accent_dark"], p["ok"], p["err"]
+    HINT, LABEL_FG, INPUT_BG, ENTRY_BG = p["hint"], p["label"], p["input"], p["entry"]
+    TROUGH, HEADING_BG, HEADING_FG = p["trough"], p["heading_bg"], p["heading_fg"]
+    HEADING_HOVER, SELECT_BG, CHECK_OFF, ARROW = p["heading_hover"], p["select_bg"], p["check_off"], p["arrow"]
+    LOG_BG, LOG_FG = p["log_bg"], p["log_fg"]
+    BTN_BG, BTN_FG, BTN_HOVER = p["btn"], p["btn_fg"], p["btn_hover"]
+    BTN_PRESS, BTN_DISABLED_BG, BTN_DISABLED_FG = p["btn_press"], p["btn_disabled_bg"], p["btn_disabled_fg"]
+    GHOST_BG, GHOST_FG, GHOST_HOVER, GHOST_PRESS = p["ghost"], p["ghost_fg"], p["ghost_hover"], p["ghost_press"]
+    PICK_BG, PICK_BORDER, PICK_HOVER, PICK_PRESS = p["pick_bg"], p["pick_border"], p["pick_hover"], p["pick_press"]
+    PRIMARY_DISABLED = p["primary_disabled"]
+
+
+apply_palette(build_palette("light"))
 
 COOKIE_ERROR_RE = re.compile(
     r"(?i)(fresh cookies|cookies? (are )?needed|s_v_web_id|需要.*cookie)")
@@ -69,6 +213,10 @@ class App:
         self._placeholder_on = True
         self._loading_urls = initial_urls or []
         self._cookie_prompted = False
+        self._cookie_busy = False
+        self.palette = build_palette(self.cfg.get("theme", "light"),
+                                     self.cfg.get("custom_colors"))
+        apply_palette(self.palette)
 
         self._setup_style()
         self._build_menu()
@@ -101,56 +249,63 @@ class App:
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=TEXT)
         style.configure("TButton", font=(FONT_NAME, 10), padding=(14, 7))
+        for scroll_style in ("TScrollbar", "Vertical.TScrollbar", "Horizontal.TScrollbar"):
+            style.configure(scroll_style, background=HEADING_BG, troughcolor=BG,
+                            bordercolor=BG, lightcolor=HEADING_BG, darkcolor=HEADING_BG,
+                            arrowcolor=MUTED)
 
         style.configure("Primary.TButton", background=ACCENT, foreground="#ffffff",
                         borderwidth=0, focusthickness=0, padding=(26, 10),
                         font=(FONT_NAME, 10, "bold"))
         style.map("Primary.TButton",
-                  background=[("disabled", "#b7cafc"), ("pressed", ACCENT_DARK), ("active", ACCENT_DARK)],
+                  background=[("disabled", PRIMARY_DISABLED), ("pressed", ACCENT_DARK), ("active", ACCENT_DARK)],
                   foreground=[("disabled", "#ffffff")])
 
-        style.configure("Secondary.TButton", background="#ffffff", foreground="#364153",
+        style.configure("Secondary.TButton", background=BTN_BG, foreground=BTN_FG,
                         bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER,
                         relief="solid", borderwidth=1, padding=(14, 8))
         style.map("Secondary.TButton",
-                  background=[("active", "#eef3ff"), ("pressed", "#e2ebff"), ("disabled", "#f5f6f8")],
-                  foreground=[("disabled", "#a8afba")])
+                  background=[("active", BTN_HOVER), ("pressed", BTN_PRESS), ("disabled", BTN_DISABLED_BG)],
+                  foreground=[("disabled", BTN_DISABLED_FG)])
 
-        style.configure("Ghost.TButton", background="#f2f4f7", foreground="#414b5a",
+        style.configure("Ghost.TButton", background=GHOST_BG, foreground=GHOST_FG,
                         borderwidth=0, bumpwidth=0, padding=(12, 6), font=(FONT_NAME, 9))
-        style.map("Ghost.TButton", background=[("active", "#e5eaf2"), ("pressed", "#dae1ec")])
+        style.map("Ghost.TButton", background=[("active", GHOST_HOVER), ("pressed", GHOST_PRESS)])
 
-        style.configure("Pick.TButton", background="#eaf1ff", foreground=ACCENT,
-                        bordercolor="#c7d8ff", lightcolor="#c7d8ff", darkcolor="#c7d8ff",
+        style.configure("Pick.TButton", background=PICK_BG, foreground=ACCENT,
+                        bordercolor=PICK_BORDER, lightcolor=PICK_BORDER, darkcolor=PICK_BORDER,
                         relief="solid", borderwidth=1, padding=(12, 5),
                         font=(FONT_NAME, 9))
         style.map("Pick.TButton",
-                  background=[("active", "#dce8ff"), ("pressed", "#cfe0ff")])
+                  background=[("active", PICK_HOVER), ("pressed", PICK_PRESS)])
 
-        style.configure("Card.TCheckbutton", background=CARD, foreground="#414b5a",
+        style.configure("Card.TCheckbutton", background=CARD, foreground=LABEL_FG,
                         font=(FONT_NAME, 9))
         style.map("Card.TCheckbutton", background=[("active", CARD)],
-                  indicatorcolor=[("selected", ACCENT), ("!selected", "#ffffff")])
+                  indicatorcolor=[("selected", ACCENT), ("!selected", CHECK_OFF)])
 
-        style.configure("TEntry", fieldbackground="#ffffff", bordercolor=BORDER,
+        style.configure("TEntry", fieldbackground=ENTRY_BG, foreground=TEXT, bordercolor=BORDER,
                         lightcolor=BORDER, darkcolor=BORDER, padding=5)
-        style.configure("TCombobox", fieldbackground="#ffffff", background="#ffffff",
+        style.configure("TCombobox", fieldbackground=ENTRY_BG, background=ENTRY_BG,
+                        foreground=TEXT,
                         bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER,
-                        arrowcolor="#5b6675", padding=4)
-        style.map("TCombobox", fieldbackground=[("readonly", "#ffffff")],
-                  selectbackground=[("readonly", "#ffffff")],
+                        arrowcolor=ARROW, padding=4)
+        style.map("TCombobox", fieldbackground=[("readonly", ENTRY_BG)],
+                  selectbackground=[("readonly", ENTRY_BG)],
                   selectforeground=[("readonly", TEXT)])
+        style.configure("TSpinbox", fieldbackground=ENTRY_BG, foreground=TEXT,
+                        background=ENTRY_BG, bordercolor=BORDER, arrowcolor=ARROW)
 
-        style.configure("Accent.Horizontal.TProgressbar", troughcolor="#ecf0f6",
-                        background=ACCENT, bordercolor="#ecf0f6",
+        style.configure("Accent.Horizontal.TProgressbar", troughcolor=TROUGH,
+                        background=ACCENT, bordercolor=TROUGH,
                         lightcolor=ACCENT, darkcolor=ACCENT, thickness=10)
 
         style.configure("Treeview", background=CARD, fieldbackground=CARD,
                         foreground=TEXT, rowheight=30, borderwidth=0, font=(FONT_NAME, 9))
-        style.configure("Treeview.Heading", background="#f7f8fa", foreground="#5c6573",
+        style.configure("Treeview.Heading", background=HEADING_BG, foreground=HEADING_FG,
                         relief="flat", font=(FONT_NAME, 9, "bold"), padding=(4, 6))
-        style.map("Treeview.Heading", background=[("active", "#eef1f5")])
-        style.map("Treeview", background=[("selected", "#e8efff")],
+        style.map("Treeview.Heading", background=[("active", HEADING_HOVER)])
+        style.map("Treeview", background=[("selected", SELECT_BG)],
                   foreground=[("selected", TEXT)])
 
         self.root.option_add("*TCombobox*Listbox.font", (FONT_NAME, 10))
@@ -217,16 +372,16 @@ class App:
                  font=(FONT_NAME, 17, "bold")).pack(side="left")
         tk.Label(head, text="粘贴链接 · 选择画质 · 一键下载", bg=BG, fg=MUTED,
                  font=(FONT_NAME, 9)).pack(side="left", padx=(12, 0), pady=(7, 0))
-        tk.Label(head, text=f"v{VERSION}", bg=BG, fg="#b3bac5",
+        tk.Label(head, text=f"v{VERSION}", bg=BG, fg=HINT,
                  font=(FONT_NAME, 9)).pack(side="right", pady=(7, 0))
 
         # 链接输入
         card, body = self._card(page)
         card.grid(row=1, column=0, sticky="ew", pady=(12, 0))
         self.url_text = tk.Text(body, height=3, wrap="word", relief="flat",
-                                bg="#fbfcfe", fg=TEXT, insertbackground=TEXT,
+                                bg=INPUT_BG, fg=TEXT, insertbackground=TEXT,
                                 font=(FONT_NAME, 10), padx=10, pady=9, undo=True,
-                                highlightthickness=1, highlightbackground="#dfe4ec",
+                                highlightthickness=1, highlightbackground=BORDER,
                                 highlightcolor=ACCENT)
         self.url_text.pack(fill="x")
         self._show_placeholder()
@@ -240,7 +395,7 @@ class App:
                    command=self.paste).pack(side="left")
         ttk.Button(tools, text="清空", style="Ghost.TButton",
                    command=self.clear_urls).pack(side="left", padx=(8, 0))
-        tk.Label(tools, text="快捷键：Ctrl+Enter 开始下载", bg=CARD, fg="#a7aeb9",
+        tk.Label(tools, text="快捷键：Ctrl+Enter 开始下载", bg=CARD, fg=HINT,
                  font=(FONT_NAME, 9)).pack(side="right")
 
         # 选项
@@ -261,8 +416,9 @@ class App:
         self.dir_entry = ttk.Entry(row1, textvariable=self.dir_var, font=(FONT_NAME, 9))
         self.dir_entry.pack(side="left", fill="x", expand=True, padx=(8, 8))
         self.dir_entry.bind("<Double-1>", lambda _e: self.choose_dir())
-        ttk.Button(row1, text="选择文件夹", style="Pick.TButton",
-                   command=self.choose_dir).pack(side="left")
+        self.folder_btn = ttk.Button(row1, text="选择文件夹", style="Pick.TButton",
+                                     command=self.choose_dir)
+        self.folder_btn.pack(side="left")
 
         row2 = tk.Frame(body, bg=CARD)
         row2.pack(fill="x", pady=(12, 0))
@@ -323,7 +479,7 @@ class App:
         scroll.pack(side="right", fill="y")
         self.tree.bind("<Double-1>", self._open_row_file)
 
-        self.empty_hint = tk.Label(tree_wrap, bg=CARD, fg="#b0b7c2", justify="center",
+        self.empty_hint = tk.Label(tree_wrap, bg=CARD, fg=HINT, justify="center",
                                    font=(FONT_NAME, 10),
                                    text="还没有任务\n粘贴视频链接后点击「开始下载」")
         self.empty_hint.place(relx=0.5, rely=0.46, anchor="center")
@@ -338,7 +494,7 @@ class App:
                                   font=(FONT_NAME, 9), width=5, anchor="e")
         self.pct_label.grid(row=0, column=1, padx=(10, 0))
         self.status_var = tk.StringVar(value="就绪")
-        tk.Label(foot, textvariable=self.status_var, bg=CARD, fg="#5c6573",
+        tk.Label(foot, textvariable=self.status_var, bg=CARD, fg=HEADING_FG,
                  font=(FONT_NAME, 9), anchor="w").grid(row=1, column=0, columnspan=2,
                                                        sticky="w", pady=(7, 0))
 
@@ -348,7 +504,7 @@ class App:
         log_card.pack(fill="both", expand=True)
         log_body.pack_configure(padx=10, pady=10)
         self.log_text = tk.Text(log_body, height=6, wrap="word", relief="flat",
-                                bg="#11161f", fg="#cfd8e6", insertbackground="#cfd8e6",
+                                bg=LOG_BG, fg=LOG_FG, insertbackground=LOG_FG,
                                 font=("Consolas", 9), padx=10, pady=8,
                                 highlightthickness=0)
         log_scroll = ttk.Scrollbar(log_body, orient="vertical",
@@ -366,7 +522,7 @@ class App:
     def _show_placeholder(self):
         self.url_text.delete("1.0", "end")
         self.url_text.insert("1.0", self.PLACEHOLDER)
-        self.url_text.configure(fg="#a2aab6")
+        self.url_text.configure(fg=HINT)
         self._placeholder_on = True
 
     def _clear_placeholder(self):
@@ -413,7 +569,7 @@ class App:
         text = text.strip().strip("，。；、,;")
         if not text:
             return ""
-        if re.match(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://", text):
+        if re.match(r"^https?://", text, re.IGNORECASE):
             return text
         if re.match(r"^[\w.\-]+\.[a-zA-Z]{2,}(?:[/:?#]|$)", text):
             return "https://" + text
@@ -446,6 +602,8 @@ class App:
 
     # ------------------------------------------------------------- 文件位置
     def choose_dir(self):
+        if self.running or self._cookie_busy:
+            return
         path = filedialog.askdirectory(parent=self.root, title="选择保存位置",
                                        initialdir=self.dir_var.get() or os.path.expanduser("~"))
         if path:
@@ -495,7 +653,7 @@ class App:
 
     # ------------------------------------------------------------------ 下载
     def start(self):
-        if self.running:
+        if self.running or self._cookie_busy:
             return
         urls = self.collect_urls()
         if not urls:
@@ -506,7 +664,7 @@ class App:
         self._begin_download(urls)
 
     def _begin_download(self, urls):
-        if self.running:
+        if self.running or self._cookie_busy:
             return
         save_dir = self.dir_var.get().strip()
         if not save_dir:
@@ -570,6 +728,7 @@ class App:
         self.cancel_btn.configure(state="normal" if busy else "disabled")
         self.quality_cb.configure(state="disabled" if busy else "readonly")
         self.dir_entry.configure(state="disabled" if busy else "normal")
+        self.folder_btn.configure(state="disabled" if busy else "normal")
 
     def cancel(self):
         if not self.running:
@@ -688,10 +847,14 @@ class App:
         elif kind == "finish":
             self._on_finish(payload)
         elif kind == "cookies_ready":
+            self._cookie_busy = False
+            self.start_btn.configure(state="normal")
             self._append_log(f"已读取 {payload.get('count', 0)} 条 Cookies，开始重试…", "ok")
             self.status_var.set("Cookies 已就绪，正在重试…")
             self._begin_download(payload["urls"])
         elif kind == "cookie_error":
+            self._cookie_busy = False
+            self.start_btn.configure(state="normal")
             self.status_var.set("读取 Cookies 失败")
             self._append_log("读取 Cookies 失败：" + payload.get("message", ""), "err")
             messagebox.showerror(APP_NAME, "读取 Cookies 失败：\n" + payload.get("message", ""),
@@ -779,7 +942,7 @@ class App:
         return ".".join(parts[-2:]) if len(parts) >= 2 else (host or "")
 
     def _offer_cookie_help(self, urls):
-        if self.running or not urls:
+        if self.running or self._cookie_busy or not urls:
             return
         exe, _user_data, _profile = browser_cookies.browser_info("edge")
         if not exe:
@@ -811,6 +974,8 @@ class App:
                     parent=self.root)
                 return
         self._cookie_prompted = True
+        self._cookie_busy = True
+        self.start_btn.configure(state="disabled")
         self.status_var.set("正在读取 Edge Cookies…")
         self._append_log("正在从 Edge 读取 Cookies…", "cmd")
         hosts = []
@@ -871,14 +1036,24 @@ class App:
         cookie_var = tk.StringVar(value=self.cfg.get("cookies_browser", "不使用"))
         frag_var = tk.IntVar(value=int(self.cfg.get("fragments", 4) or 4))
         open_var = tk.BooleanVar(value=bool(self.cfg.get("open_when_done", False)))
+        theme_key = self.cfg.get("theme", "light")
+        if theme_key not in THEME_LABELS:
+            theme_key = "light"
+        theme_var = tk.StringVar(value=THEME_LABELS[theme_key])
+        custom = dict(DEFAULT_CUSTOM_COLORS)
+        saved_custom = self.cfg.get("custom_colors")
+        if isinstance(saved_custom, dict):
+            for key in custom:
+                if is_valid_color(saved_custom.get(key)):
+                    custom[key] = saved_custom[key]
 
-        label_kw = {"bg": CARD, "fg": "#414b5a", "font": (FONT_NAME, 9), "anchor": "w"}
+        label_kw = {"bg": CARD, "fg": LABEL_FG, "font": (FONT_NAME, 9), "anchor": "w"}
+        hint_kw = {"bg": CARD, "fg": HINT, "font": (FONT_NAME, 8), "anchor": "w"}
 
         tk.Label(body, text="网络代理", **label_kw).grid(row=0, column=0, sticky="w", pady=(0, 4))
         ttk.Entry(body, textvariable=proxy_var, font=(FONT_NAME, 9)).grid(
             row=0, column=1, sticky="ew", padx=(12, 0), pady=(0, 4))
-        tk.Label(body, text="留空表示不使用。例：http://127.0.0.1:7890", bg=CARD,
-                 fg="#a3abb7", font=(FONT_NAME, 8)).grid(row=1, column=1, sticky="w",
+        tk.Label(body, text="留空表示不使用。例：http://127.0.0.1:7890", **hint_kw).grid(row=1, column=1, sticky="w",
                                                          padx=(12, 0))
 
         tk.Label(body, text="浏览器 Cookies", **label_kw).grid(row=2, column=0,
@@ -887,7 +1062,7 @@ class App:
                      values=BROWSERS, font=(FONT_NAME, 9)).grid(
             row=2, column=1, sticky="w", padx=(12, 0), pady=(14, 4))
         tk.Label(body, text="遇到“需要登录 / 人机验证”时，选择已登录该网站的浏览器。",
-                 bg=CARD, fg="#a3abb7", font=(FONT_NAME, 8)).grid(
+                 **hint_kw).grid(
             row=3, column=1, sticky="w", padx=(12, 0))
 
         tk.Label(body, text="分片并发数", **label_kw).grid(row=4, column=0,
@@ -895,17 +1070,53 @@ class App:
         ttk.Spinbox(body, from_=1, to=8, textvariable=frag_var, width=5,
                     font=(FONT_NAME, 9)).grid(row=4, column=1, sticky="w",
                                               padx=(12, 0), pady=(14, 4))
-        tk.Label(body, text="网络较慢时调低可提高稳定性。", bg=CARD, fg="#a3abb7",
-                 font=(FONT_NAME, 8)).grid(row=5, column=1, sticky="w", padx=(12, 0))
+        tk.Label(body, text="网络较慢时调低可提高稳定性。", **hint_kw).grid(
+            row=5, column=1, sticky="w", padx=(12, 0))
 
         ttk.Checkbutton(body, text="全部完成后自动打开下载文件夹", variable=open_var,
                         style="Card.TCheckbutton").grid(row=6, column=0, columnspan=2,
                                                         sticky="w", pady=(18, 0))
 
+        tk.Label(body, text="界面主题", **label_kw).grid(row=7, column=0, sticky="w",
+                                                          pady=(14, 4))
+        ttk.Combobox(body, textvariable=theme_var, state="readonly",
+                     values=[THEME_LABELS[k] for k in THEME_IDS],
+                     font=(FONT_NAME, 9)).grid(row=7, column=1, sticky="w",
+                                               padx=(12, 0), pady=(14, 4))
+
+        tk.Label(body, text="自定义配色", **label_kw).grid(row=8, column=0, sticky="nw",
+                                                            pady=(12, 0))
+        colors_frame = tk.Frame(body, bg=CARD)
+        colors_frame.grid(row=8, column=1, sticky="w", padx=(12, 0), pady=(10, 0))
+        tk.Label(colors_frame, text="点击色块可自定义颜色", **hint_kw).grid(
+            row=0, column=0, columnspan=8, sticky="w", pady=(0, 4))
+        swatches = {}
+        items = (("bg", "背景"), ("card", "卡片"), ("text", "文字"), ("accent", "强调"))
+
+        def pick_color(key, label):
+            chosen = colorchooser.askcolor(color=custom[key], parent=dialog,
+                                           title=f"选择{label}颜色")[1]
+            if chosen:
+                custom[key] = chosen
+                swatches[key].configure(bg=chosen, activebackground=chosen)
+                theme_var.set(THEME_LABELS["custom"])
+
+        for i, (key, label) in enumerate(items):
+            tk.Label(colors_frame, text=label, bg=CARD, fg=LABEL_FG,
+                     font=(FONT_NAME, 8)).grid(row=1, column=i * 2, sticky="e", padx=(0, 2))
+            btn = tk.Button(colors_frame, width=4, height=1, bg=custom[key],
+                            activebackground=custom[key], relief="solid", bd=1,
+                            cursor="hand2",
+                            command=lambda k=key, lb=label: pick_color(k, lb))
+            btn.grid(row=1, column=i * 2 + 1, sticky="w", padx=(0, 8))
+            swatches[key] = btn
+
         buttons = tk.Frame(body, bg=CARD)
-        buttons.grid(row=7, column=0, columnspan=2, sticky="e", pady=(20, 0))
+        buttons.grid(row=9, column=0, columnspan=2, sticky="e", pady=(20, 0))
 
         def apply_and_close():
+            old_theme = self.cfg.get("theme", "light")
+            old_custom = dict(self.cfg.get("custom_colors") or {})
             self.cfg["proxy"] = proxy_var.get().strip()
             self.cfg["cookies_browser"] = cookie_var.get()
             try:
@@ -913,8 +1124,19 @@ class App:
             except (tk.TclError, ValueError):
                 self.cfg["fragments"] = 4
             self.cfg["open_when_done"] = bool(open_var.get())
+            label_to_key = {v: k for k, v in THEME_LABELS.items()}
+            new_theme = label_to_key.get(theme_var.get(), "light")
+            new_custom = dict(custom)
+            self.cfg["theme"] = new_theme
+            self.cfg["custom_colors"] = new_custom
             save_config(self.cfg)
             dialog.destroy()
+            if new_theme != old_theme or new_custom != old_custom:
+                if self.running or self._cookie_busy:
+                    messagebox.showinfo(APP_NAME, "外观已保存，当前有任务在运行，下次启动生效。",
+                                        parent=self.root)
+                else:
+                    self._apply_theme_live()
 
         ttk.Button(buttons, text="保存", style="Primary.TButton",
                    command=apply_and_close).pack(side="right")
@@ -927,9 +1149,46 @@ class App:
         dialog.geometry(f"+{max(0, x)}+{max(0, y)}")
         dialog.wait_window()
 
+    def _apply_theme_live(self):
+        """按当前配置重建界面，使主题立即生效。"""
+        if self.running or self._cookie_busy:
+            return
+        urls = "" if self._placeholder_on else self.url_text.get("1.0", "end-1c")
+        log_content = self.log_text.get("1.0", "end-1c").strip("\n")
+        log_visible = self.log_visible
+        status = self.status_var.get()
+        try:
+            self.cfg["geometry"] = self.root.geometry()
+        except tk.TclError:
+            pass
+        self.cfg["show_log"] = log_visible
+        save_config(self.cfg)
+        for child in self.root.winfo_children():
+            try:
+                child.destroy()
+            except tk.TclError:
+                pass
+        self.rows = {}
+        self.log_visible = False
+        self._placeholder_on = True
+        self.palette = build_palette(self.cfg.get("theme", "light"),
+                                     self.cfg.get("custom_colors"))
+        apply_palette(self.palette)
+        self._setup_style()
+        self._build_menu()
+        self._build_ui()
+        self._apply_config()
+        if urls.strip():
+            self._insert_urls(urls)
+        if log_content:
+            self._append_log(log_content)
+        self.status_var.set(status)
+
     # ------------------------------------------------------------------ 帮助
     def show_help(self):
-        readme = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "使用说明.txt"
+        readme = app_base_dir() / "使用说明.txt"
+        if not readme.is_file():
+            readme = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "使用说明.txt"
         if readme.is_file():
             try:
                 os.startfile(str(readme))  # noqa: S606
@@ -989,6 +1248,10 @@ class App:
             self.status_var.set("设置已保存")
 
     def _on_close(self):
+        if self._cookie_busy:
+            messagebox.showinfo(APP_NAME, "正在读取浏览器 Cookies，请稍候再退出。",
+                                parent=self.root)
+            return
         if self.running:
             if not messagebox.askyesno(APP_NAME, "正在下载，确定要退出吗？\n未完成的任务会中断。",
                                        parent=self.root):

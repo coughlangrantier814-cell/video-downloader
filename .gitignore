@@ -9,8 +9,11 @@ dist/
 # 本地测试与临时文件
 _test*/
 _probe*/
+vdshot_*/
 *.log
 _*.png
+tools/gpu_monitor.csv
+tools/gpu_monitor.txt
 
 # 运行配置（不含用户数据）
 config.json

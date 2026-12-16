@@ -71,7 +71,8 @@ def _patch_douyin() -> bool:
         payload = {**query, "uifid": uifid, "timestamp": timestamp}
         encoded = urllib.parse.urlencode(payload)
         signature = hashlib.md5(
-            f"{uifid}_{timestamp}_{self._SEC_SALT}_{encoded}".encode()).hexdigest()
+            f"{uifid}_{timestamp}_{self._SEC_SALT}_{encoded}".encode(),
+            usedforsecurity=False).hexdigest()
         return {**payload, "x-secsdk-web-signature": signature}
 
     def _get_aweme_detail(self, video_id):

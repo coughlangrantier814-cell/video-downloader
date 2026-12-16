@@ -2,6 +2,8 @@
 
 > 粘贴链接 → 选画质 → 选文件夹 → 一键下载。一个干净、轻量、免安装的 Windows 视频下载小工具。
 
+![视频下载器](assets/social-preview.png)
+
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-2026.11.23-4b5563)

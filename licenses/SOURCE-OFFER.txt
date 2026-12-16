@@ -1,0 +1,19 @@
+FFmpeg 对应源代码获取说明 / Source Code Offer
+================================================
+
+本软件包中的 `ffmpeg.exe` 为未修改的官方二进制：
+
+- 版本：ffmpeg version 9.0.2-essentials_build-www.gyan.dev
+- 构建配置包含：--enable-gpl --enable-version3 --enable-static
+- 许可证：GNU General Public License v3（GPLv3），全文见同目录 GPL-3.0.txt
+
+对应源代码可从以下地址获取：
+
+1. FFmpeg 官方源码与下载：https://ffmpeg.org/download.html
+2. FFmpeg 源码仓库：https://git.ffmpeg.org/ffmpeg.git
+3. gyan.dev 构建与源码说明：https://www.gyan.dev/ffmpeg/builds/
+4. 本项目仓库（如包含构建记录或补丁）：https://github.com/coughlangrantier814-cell/video-downloader
+
+根据 GPLv3 的要求，如果你从本项目获得该二进制并在三年内需要对应的源代码，可通过项目 GitHub Issues 联系作者，我们将提供获取对应源代码的方式（包括所用构建脚本、补丁与第三方库源码的获取指引）。
+
+我们不对该 FFmpeg 二进制做任何修改；其版权归 FFmpeg 项目及贡献者所有。

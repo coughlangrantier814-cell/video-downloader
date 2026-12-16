@@ -1212,7 +1212,9 @@ class App:
             f"{APP_NAME} v{VERSION}\n\n"
             f"下载内核：yt-dlp {ENGINE_VERSION}\n"
             f"ffmpeg：{self.ffmpeg or '未找到'}\n\n"
-            "请遵守各网站服务条款与版权规定，仅下载你有权保存的内容。",
+            "本工具仅用于下载你有权保存的内容，不处理 DRM、不绕过付费墙。\n"
+            "完整免责声明、合规说明与第三方许可见程序目录中的\n"
+            "DISCLAIMER.md / COMPLIANCE.md / THIRD_PARTY_NOTICES.md / licenses/。",
             parent=self.root)
 
     # ------------------------------------------------------------------ 状态

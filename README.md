@@ -5,6 +5,7 @@
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-2026.11.23-4b5563)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 | 浅色 | 暗夜黑 |
 |---|---|
@@ -12,10 +13,10 @@
 
 ## ⬇️ 下载（Windows）
 
-- **免安装版**：[下载 video-downloader-v1.1.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.1.0/video-downloader-v1.1.0-win64.zip)（约 60 MB）
+- **免安装版**：[下载 video-downloader-v1.1.1-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.1.1/video-downloader-v1.1.1-win64.zip)（约 60 MB）
 - 全部版本：[Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases)
 
-解压后双击 `视频下载器.exe`。请保持文件夹完整：`_internal` 和 `ffmpeg.exe` 不能删除，也不要只把 exe 单独拖出来。
+解压后双击 `视频下载器.exe`。请保持文件夹完整：`_internal` 和 `ffmpeg.exe` 不能删除，也不要只把 exe 单独拖出来。压缩包内附带 `DISCLAIMER.md`、`COMPLIANCE.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` 和 `licenses/` 目录。
 
 ## ✨ 为什么用它
 
@@ -146,11 +147,31 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 ## 📝 更新日志
 
+- **v1.1.1**：新增完整免责声明（`DISCLAIMER.md`）、合规性说明（`COMPLIANCE.md`）与第三方许可声明（`THIRD_PARTY_NOTICES.md` + `licenses/`）；新增 MIT 项目许可证；「关于」窗口显示合规提示；打包自动附带全部文档
 - **v1.1.0**：新增 6 套主题与自定义配色（实时生效）；加强配置校验、URL 协议过滤、Cookies 读取并发保护；修复帮助文档路径；完善 README
 - **v1.0.0**：首个版本——批量下载、画质选择、内置 ffmpeg、抖音签名补丁、浏览器 Cookies、代理设置
 
-## ⚖️ 免责声明
+## ⚖️ 免责声明与合规性说明
 
-本项目仅供学习交流。请遵守目标网站服务条款和当地版权法规，仅下载你有权保存的内容。本工具不提供破解 DRM、绕过付费墙或侵犯版权的能力。
+**使用前请阅读完整文档：**
+
+- [DISCLAIMER.md](DISCLAIMER.md) —— 免责声明（项目性质、合法使用范围、禁止行为、无担保、责任限制、侵权投诉）
+- [COMPLIANCE.md](COMPLIANCE.md) —— 合规性说明（使用者义务清单、功能边界、隐私数据处理、第三方许可、内容投诉）
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) —— 第三方组件与许可证（FFmpeg GPLv3、yt-dlp Unlicense、websocket-client Apache-2.0 等）
+- [LICENSE](LICENSE) —— 本项目 MIT 许可证；`licenses/` 为第三方许可证原文
+
+要点：
+
+- 本项目是**中立的技术工具**，与任何视频平台无关联、无授权、无背书；不托管、不分发视频内容。
+- **仅用于下载你有权保存的内容**（自有内容、公有领域、开放许可、获授权内容，或法律/平台条款允许保存的内容）。
+- **禁止**：侵权传播、绕过 DRM/付费墙/会员权限、批量爬取滥用、违法违规内容、使用他人账号/Cookies、商业转售未授权内容。
+- 自动化下载可能违反部分平台条款并导致账号风险，由使用者自行承担；请遵守当地法律法规和平台服务条款。
+- 软件按「现状」提供，不附带任何明示或默示担保；在法律允许范围内，作者与贡献者不对使用或无法使用本软件造成的损失负责。
+- 无遥测；配置和 Cookies 缓存仅保存在本地，Cookies 缓存为明文，可在「工具 → 清除 Cookies 缓存」删除。
+- 本工具不处理 DRM、不绕过付费墙；本说明不构成法律意见。
+
+## 📄 许可证
+
+本项目自身代码采用 MIT 许可证（见 [LICENSE](LICENSE)）。随包附带的第三方组件适用各自许可证：FFmpeg 为 GPLv3（源码获取说明见 [licenses/SOURCE-OFFER.txt](licenses/SOURCE-OFFER.txt)），yt-dlp 为 Unlicense，websocket-client 为 Apache-2.0。分发或再分发时请保留 `LICENSE`、`DISCLAIMER.md`、`COMPLIANCE.md`、`THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录。
 
 如果这个小工具帮到你，欢迎点个 ⭐ Star，或提 Issue / PR 一起完善！

@@ -21,7 +21,7 @@ import yt_patches
 yt_patches.apply()
 
 APP_NAME = "视频下载器"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 ENGINE_VERSION = getattr(getattr(yt_dlp, "version", None), "__version__", "?")
 
 THEME_IDS = ("light", "dark", "ocean", "forest", "sakura", "sunset", "custom")

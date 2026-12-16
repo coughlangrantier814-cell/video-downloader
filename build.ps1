@@ -28,7 +28,13 @@ try {
     Pop-Location
 }
 
-Copy-Item (Join-Path $root '使用说明.txt') $appDir -Force
+foreach ($doc in @('使用说明.txt', 'README.md', 'LICENSE', 'DISCLAIMER.md',
+                   'COMPLIANCE.md', 'THIRD_PARTY_NOTICES.md')) {
+    Copy-Item (Join-Path $root $doc) $appDir -Force
+}
+if (Test-Path (Join-Path $root 'licenses')) {
+    Copy-Item (Join-Path $root 'licenses') $appDir -Recurse -Force
+}
 $ffmpeg = & $python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
 Copy-Item $ffmpeg (Join-Path $appDir 'ffmpeg.exe') -Force
 

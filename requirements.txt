@@ -1,0 +1,5 @@
+yt-dlp>=2026.11.23
+imageio-ffmpeg
+pillow
+pyinstaller
+websocket-client

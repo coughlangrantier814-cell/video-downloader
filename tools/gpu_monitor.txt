@@ -1,0 +1,14 @@
+﻿采样时长: 60 秒 (60 个采样点)
+CPU 平均: 74.7%  最高: 100.0%
+VideoDecode 平均: 0.0%  最高: 0.0%
+D3D 平均: 23.0%
+
+CPU 增量前 8 的进程:
+  哔哩哔哩                         pid=4488    +358.2 秒
+  哔哩哔哩                         pid=4868    +66.6 秒
+  wallpaperui                  pid=4752    +46.1 秒
+  wallpaperui                  pid=9044    +35.7 秒
+  哔哩哔哩                         pid=10364   +16.5 秒
+  哔哩哔哩                         pid=5216    +10.0 秒
+  msedgewebview2               pid=7392    +9.9 秒
+  DeepSeek Harness             pid=3700    +8.2 秒

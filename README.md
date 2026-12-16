@@ -4,6 +4,11 @@ Windows 桌面视频下载工具：粘贴链接 → 选画质 → 下载。基�
 
 ![界面预览](assets/screenshot.png)
 
+## 下载（Windows）
+
+- **免安装版**：到 [Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases/latest) 下载 `video-downloader-v1.0.0-win64.zip`
+- 解压后双击 `视频下载器.exe`；请保持文件夹完整（`_internal` 和 `ffmpeg.exe` 不能删）
+
 ## 功能
 
 - 粘贴即下，支持一行一个链接批量下载

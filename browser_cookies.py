@@ -16,6 +16,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from i18n import tr
+
 EDGE_CANDIDATES = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -127,7 +129,7 @@ def extract_cookies(domains, exe="", user_data=None, profile="Default",
     if not exe:
         exe, user_data, profile = browser_info("edge")
     if not exe or not user_data:
-        raise RuntimeError("没有找到 Edge/Chrome")
+        raise RuntimeError(tr("没有找到 Edge/Chrome"))
 
     user_data = Path(user_data)
     port_file = user_data / "DevToolsActivePort"
@@ -156,9 +158,9 @@ def extract_cookies(domains, exe="", user_data=None, profile="Default",
     try:
         port, ws_path = _read_devtools_port(port_file, timeout)
         if not port:
-            raise RuntimeError("浏览器启动超时（Edge 可能仍在后台运行）")
+            raise RuntimeError(tr("浏览器启动超时（Edge 可能仍在后台运行）"))
         if not ws_path.startswith("/devtools/browser/"):
-            raise RuntimeError("DevTools 端口文件格式异常")
+            raise RuntimeError(tr("DevTools 端口文件格式异常"))
         ws = websocket.create_connection(
             f"ws://127.0.0.1:{port}{ws_path}", timeout=15, suppress_origin=True)
         result = _cdp_call(ws, 1, "Storage.getCookies")["result"]["cookies"]

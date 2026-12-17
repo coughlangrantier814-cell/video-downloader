@@ -17,11 +17,12 @@ import yt_dlp
 from yt_dlp.utils import DownloadCancelled
 
 import yt_patches
+from i18n import tr
 
 yt_patches.apply()
 
 APP_NAME = "视频下载器"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 ENGINE_VERSION = getattr(getattr(yt_dlp, "version", None), "__version__", "?")
 
 THEME_IDS = ("light", "dark", "ocean", "forest", "sakura", "sunset", "custom")
@@ -68,6 +69,7 @@ DEFAULT_CONFIG = {
     "geometry": "",
     "theme": "light",
     "custom_colors": dict(DEFAULT_CUSTOM_COLORS),
+    "language": "zh",
 }
 
 _POST_PROCESSORS = {
@@ -206,6 +208,8 @@ def load_config() -> dict:
         value = custom.get(key)
         clean_custom[key] = value if isinstance(value, str) and _HEX_COLOR_RE.match(value) else default
     cfg["custom_colors"] = clean_custom
+    if cfg.get("language") not in ("zh", "en"):
+        cfg["language"] = "zh"
     return cfg
 
 
@@ -242,7 +246,7 @@ def hint_for(message: str) -> str:
     text = message or ""
     for pattern, hint in _HINTS:
         if re.search(pattern, text, re.IGNORECASE):
-            return hint
+            return tr(hint)
     return ""
 
 
@@ -261,10 +265,10 @@ class QueueLogger:
         self._put(str(msg))
 
     def warning(self, msg):
-        self._put("注意：" + str(msg))
+        self._put(tr("注意：") + str(msg))
 
     def error(self, msg):
-        self._put("错误：" + str(msg))
+        self._put(tr("错误：") + str(msg))
 
 
 class DownloadEngine:
@@ -285,7 +289,7 @@ class DownloadEngine:
     # ---------- yt-dlp 回调 ----------
     def _progress(self, data):
         if self.cancel.is_set():
-            raise DownloadCancelled("已取消")
+            raise DownloadCancelled(tr("已取消"))
         status = data.get("status")
         info = data.get("info_dict") or {}
         title = info.get("title") or ""
@@ -303,10 +307,10 @@ class DownloadEngine:
             if self.on_progress:
                 self.on_progress(1.0, 0, 0, 0, title)
             if self.on_phase:
-                self.on_phase("下载完成，正在处理…", title)
+                self.on_phase(tr("下载完成，正在处理…"), title)
         elif status == "error":
             if self.on_phase:
-                self.on_phase("下载出错", title)
+                self.on_phase(tr("下载出错"), title)
 
     def _postprocessor(self, data):
         info = data.get("info_dict") or {}
@@ -314,7 +318,7 @@ class DownloadEngine:
         if data.get("status") != "finished":
             name = data.get("postprocessor") or ""
             if self.on_phase and name in _POST_PROCESSORS:
-                self.on_phase(_POST_PROCESSORS[name], title)
+                self.on_phase(tr(_POST_PROCESSORS[name]), title)
             return
         path = info.get("filepath")
         if path:
@@ -379,12 +383,12 @@ class DownloadEngine:
                 info = ydl.extract_info(url, download=True)
         except Exception as exc:  # noqa: BLE001 - 需要把错误原样带回界面
             if self.cancel.is_set():
-                return {"ok": False, "cancelled": True, "error": "已取消", "title": ""}
+                return {"ok": False, "cancelled": True, "error": tr("已取消"), "title": ""}
             message = str(exc).strip() or exc.__class__.__name__
             return {"ok": False, "cancelled": False, "error": message,
                     "hint": hint_for(message), "title": ""}
         if info is None:
-            return {"ok": False, "cancelled": False, "error": "未能获取视频信息", "title": ""}
+            return {"ok": False, "cancelled": False, "error": tr("未能获取视频信息"), "title": ""}
         title = info.get("title") or info.get("id") or ""
         file = self._file or self._guess_file(info)
         return {"ok": True, "cancelled": False, "error": "", "title": title, "file": file}

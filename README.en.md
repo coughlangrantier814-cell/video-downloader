@@ -11,16 +11,18 @@
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-2026.11.23-4b5563)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+![English UI](assets/screenshot-en.png)
+
 | Light | Dark |
 |---|---|
 | ![Light theme](assets/screenshot.png) | ![Dark theme](assets/screenshot-dark.png) |
 
 ## ⬇️ Download (Windows)
 
-- **Portable build**: [Download video-downloader-v1.1.1-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.1.1/video-downloader-v1.1.1-win64.zip) (~60 MB)
+- **Portable build**: [Download video-downloader-v1.2.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.2.0/video-downloader-v1.2.0-win64.zip) (~60 MB)
 - All versions: [Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases)
 
-Unzip and double-click `视频下载器.exe` (the app's UI is currently in Chinese; an English UI is planned). Keep the whole folder together: do not delete `_internal` or `ffmpeg.exe`, and do not move the exe out on its own. The archive includes `DISCLAIMER.md`, `COMPLIANCE.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, and the `licenses/` folder.
+Unzip and double-click `视频下载器.exe`. The UI supports **English and Simplified Chinese** — switch anytime in Settings → Language. Keep the whole folder together: do not delete `_internal` or `ffmpeg.exe`, and do not move the exe out on its own. The archive includes `DISCLAIMER.md`, `COMPLIANCE.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, and the `licenses/` folder.
 
 ## ✨ Why use it
 
@@ -32,13 +34,14 @@ Unzip and double-click `视频下载器.exe` (the app's UI is currently in Chine
 - **Live progress**: speed, size, and overall progress with one-click cancel
 - **Choose your folder**: button, menu, `Ctrl+O`, or double-click the path box; remembers the last folder
 - **Custom look**: 6 themes plus custom 4-color palette (background / card / text / accent), applied instantly
+- **Bilingual UI**: English / Simplified Chinese, switch in Settings → Language, applied instantly
 - **Small touches**: double-click a finished row to play the file; readable error hints; expandable log
 
 ## 🎨 Themes
 
 Settings → Theme: Classic Light, Midnight Dark, Ocean Blue, Forest Green, Sakura Pink, Sunset Orange, or Custom (pick background, card, text, and accent color swatches).
 
-![Settings window](assets/settings.png)
+![Settings window](assets/settings-en.png)
 
 ## 🚀 Quick start
 
@@ -106,6 +109,7 @@ Known limits:
 ```
 app.py               GUI (Tkinter), themes and colors
 core.py              Download engine wrapper (yt-dlp options, progress, error hints)
+i18n.py              English / Chinese translation table
 yt_patches.py        Douyin signature patch (upstream PR #17826)
 browser_cookies.py   Read browser cookies via CDP
 build.ps1            One-command build
@@ -149,6 +153,7 @@ Or run `update.ps1`.
 
 ## 📝 Changelog
 
+- **v1.2.0**: bilingual UI (English / Simplified Chinese), switchable in Settings → Language with instant apply; English screenshots and README
 - **v1.1.1**: added full disclaimer (`DISCLAIMER.md`), compliance statement (`COMPLIANCE.md`), third-party notices (`THIRD_PARTY_NOTICES.md` + `licenses/`), MIT license, compliance hint in the About dialog; build now bundles all docs
 - **v1.1.0**: 6 themes + custom colors (live), config validation, URL scheme filtering, cookie-read concurrency guard, help path fix, README improvements
 - **v1.0.0**: first release — batch download, quality selection, bundled ffmpeg, Douyin patch, browser cookies, proxy settings

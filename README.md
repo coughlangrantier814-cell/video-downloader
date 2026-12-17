@@ -17,7 +17,7 @@
 
 ## ⬇️ 下载（Windows）
 
-- **免安装版**：[下载 video-downloader-v1.1.1-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.1.1/video-downloader-v1.1.1-win64.zip)（约 60 MB）
+- **免安装版**：[下载 video-downloader-v1.2.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.2.0/video-downloader-v1.2.0-win64.zip)（约 60 MB）
 - 全部版本：[Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases)
 
 解压后双击 `视频下载器.exe`。请保持文件夹完整：`_internal` 和 `ffmpeg.exe` 不能删除，也不要只把 exe 单独拖出来。压缩包内附带 `DISCLAIMER.md`、`COMPLIANCE.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` 和 `licenses/` 目录。
@@ -32,6 +32,7 @@
 - **实时进度**：进度、速度、大小、总进度一目了然，支持随时取消
 - **保存位置随手选**：按钮、菜单、`Ctrl+O` 或双击路径框都能选；记住上次位置
 - **千人千味的外观**：6 套主题 + 自定义 4 色（背景 / 卡片 / 文字 / 强调色），保存即生效
+- **中英双语界面**：设置 → 界面语言，一键切换 简体中文 / English，实时生效
 - **贴心细节**：完成后双击任务行直接播放；失败会给出原因和中文提示；日志可展开查看
 
 ## 🎨 外观主题
@@ -108,6 +109,7 @@
 ```
 app.py               图形界面（Tkinter）、主题配色
 core.py              下载内核封装（yt-dlp 选项、进度、错误提示）
+i18n.py              中英双语翻译表（简体中文 / English）
 yt_patches.py        抖音签名补丁（上游 PR #17826）
 browser_cookies.py   通过 CDP 读取浏览器 Cookies
 build.ps1            一键打包
@@ -151,6 +153,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 ## 📝 更新日志
 
+- **v1.2.0**：新增中英双语界面（设置 → 界面语言 一键切换，实时生效），新增英文界面截图与 `README.en.md` 持续同步
 - **v1.1.1**：新增完整免责声明（`DISCLAIMER.md`）、合规性说明（`COMPLIANCE.md`）与第三方许可声明（`THIRD_PARTY_NOTICES.md` + `licenses/`）；新增 MIT 项目许可证；「关于」窗口显示合规提示；打包自动附带全部文档
 - **v1.1.0**：新增 6 套主题与自定义配色（实时生效）；加强配置校验、URL 协议过滤、Cookies 读取并发保护；修复帮助文档路径；完善 README
 - **v1.0.0**：首个版本——批量下载、画质选择、内置 ffmpeg、抖音签名补丁、浏览器 Cookies、代理设置

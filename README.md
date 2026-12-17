@@ -1,5 +1,7 @@
 # 视频下载器
 
+*简体中文 | [English](README.en.md)*
+
 > 粘贴链接 → 选画质 → 选文件夹 → 一键下载。一个干净、轻量、免安装的 Windows 视频下载小工具。
 
 ![视频下载器](assets/social-preview.png)

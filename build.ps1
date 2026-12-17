@@ -28,7 +28,7 @@ try {
     Pop-Location
 }
 
-foreach ($doc in @('使用说明.txt', 'README.md', 'LICENSE', 'DISCLAIMER.md',
+foreach ($doc in @('使用说明.txt', 'README.md', 'README.en.md', 'LICENSE', 'DISCLAIMER.md',
                    'COMPLIANCE.md', 'THIRD_PARTY_NOTICES.md')) {
     Copy-Item (Join-Path $root $doc) $appDir -Force
 }

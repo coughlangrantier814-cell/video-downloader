@@ -110,6 +110,8 @@ EN = {
         "For login / CAPTCHA-protected sites, choose a browser where you are logged in.",
     "分片并发数": "Fragment concurrency",
     "网络较慢时调低可提高稳定性。": "Lower this on slow networks for better stability.",
+    "网络较慢时调低可提高稳定性；直链文件也会按此并发分段下载。":
+        "Lower this on slow networks for better stability. Direct media URLs are also split across this many connections.",
     "全部完成后自动打开下载文件夹": "Open download folder when all tasks finish",
     "界面主题": "Theme",
     "界面语言": "Language",
@@ -149,6 +151,7 @@ EN = {
     "正在转换封装…": "Remuxing…",
     "正在转码…": "Transcoding…",
     "正在切分章节…": "Splitting chapters…",
+    "使用多线程直链下载（{n} 个连接）": "Using multi-connection direct download ({n} connections)",
     "该网站要求登录验证：请在「设置」中选择浏览器 Cookies，或配置代理后再试。":
         "This site requires login verification: choose browser cookies in Settings, or configure a proxy, then retry.",
     "视频需要登录或会员权限：在「设置」中启用浏览器 Cookies 后重试。":

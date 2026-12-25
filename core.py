@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import re
 import shutil
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,7 +24,7 @@ from i18n import tr
 yt_patches.apply()
 
 APP_NAME = "视频下载器"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 ENGINE_VERSION = getattr(getattr(yt_dlp, "version", None), "__version__", "?")
 
 THEME_IDS = ("light", "dark", "ocean", "forest", "sakura", "sunset", "custom")
@@ -54,6 +56,11 @@ _BROWSER_KEYS = {
     "Brave": "brave",
     "Opera": "opera",
     "Vivaldi": "vivaldi",
+}
+
+_DIRECT_MEDIA_EXTS = {
+    ".mp4", ".webm", ".mkv", ".mov", ".m4v", ".flv", ".ts", ".avi",
+    ".mp3", ".m4a", ".aac", ".ogg", ".wav", ".flac",
 }
 
 DEFAULT_CONFIG = {
@@ -193,7 +200,7 @@ def load_config() -> dict:
     for key in ("playlist", "subtitles", "open_when_done", "show_log"):
         cfg[key] = bool(cfg.get(key))
     try:
-        cfg["fragments"] = max(1, min(8, int(cfg.get("fragments", 4) or 4)))
+        cfg["fragments"] = max(1, min(16, int(cfg.get("fragments", 4) or 4)))
     except (TypeError, ValueError):
         cfg["fragments"] = 4
     if not isinstance(cfg.get("geometry"), str) or len(cfg["geometry"]) > 40:
@@ -326,6 +333,257 @@ class DownloadEngine:
             if self.on_file:
                 self.on_file(self._file)
 
+    # ---------- 直链多线程下载 ----------
+    @staticmethod
+    def _looks_like_direct_media(url: str) -> bool:
+        try:
+            path = urlsplit(url).path.lower()
+        except ValueError:
+            return False
+        return Path(path).suffix in _DIRECT_MEDIA_EXTS
+
+    @staticmethod
+    def _direct_opener(proxy: str):
+        if proxy:
+            return urllib.request.build_opener(
+                urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        return urllib.request.build_opener()
+
+    @staticmethod
+    def _probe_direct(opener, url: str, headers: dict):
+        probe_headers = dict(headers)
+        probe_headers["Range"] = "bytes=0-0"
+        req = urllib.request.Request(url, headers=probe_headers, method="GET")
+        try:
+            with opener.open(req, timeout=30) as resp:
+                status = getattr(resp, "status", None) or resp.getcode()
+                if status != 206:
+                    return 0
+                content_range = (resp.headers.get("Content-Range") or "").strip()
+                match = re.match(r"bytes\s+0-0/(\d+)", content_range)
+                if not match:
+                    return 0
+                return int(match.group(1))
+        except Exception:
+            return 0
+
+    def _parallel_fetch(self, opener, url: str, headers: dict, total: int,
+                        temp_path: Path, connections: int, title: str) -> bool:
+        """用多个 HTTP Range 连接并行下载一个直链文件。返回 True 表示完整下载成功。"""
+        chunk_size = max(512 * 1024, min(4 * 1024 * 1024,
+                                        max(1, total // max(1, connections * 8))))
+        chunks = queue.Queue()
+        start = 0
+        while start < total:
+            end = min(total - 1, start + chunk_size - 1)
+            chunks.put((start, end))
+            start = end + 1
+
+        stop = threading.Event()
+        lock = threading.Lock()
+        error = [None]
+        done = [0]
+        start_time = time.monotonic()
+        last_report = [0.0]
+        fh = open(temp_path, "r+b", buffering=0)
+
+        def report(force=False):
+            if not self.on_progress:
+                return
+            now = time.monotonic()
+            with lock:
+                current = done[0]
+            if not force and now - last_report[0] < 0.1 and current < total:
+                return
+            last_report[0] = now
+            elapsed = max(0.001, now - start_time)
+            speed = current / elapsed
+            eta = (total - current) / speed if speed > 0 else None
+            try:
+                self.on_progress((current / total) if total else None,
+                                 speed, eta, total, title)
+            except Exception:
+                pass
+
+        def worker():
+            while not stop.is_set():
+                if self.cancel.is_set():
+                    stop.set()
+                    return
+                try:
+                    first, last = chunks.get_nowait()
+                except queue.Empty:
+                    return
+                pos = first
+                attempts = 0
+                while pos <= last and not stop.is_set():
+                    if self.cancel.is_set():
+                        stop.set()
+                        return
+                    req_headers = dict(headers)
+                    req_headers["Range"] = f"bytes={pos}-{last}"
+                    try:
+                        req = urllib.request.Request(url, headers=req_headers, method="GET")
+                        with opener.open(req, timeout=30) as resp:
+                            code = getattr(resp, "status", None) or resp.getcode()
+                            if code != 206:
+                                raise RuntimeError(f"HTTP {code}")
+                            content_range = (resp.headers.get("Content-Range") or "").strip()
+                            match = re.match(r"bytes\s+(\d+)-(\d+)/(\d+)", content_range)
+                            if not match or int(match.group(1)) != pos:
+                                raise RuntimeError("bad Content-Range")
+                            attempts = 0
+                            while pos <= last and not stop.is_set():
+                                if self.cancel.is_set():
+                                    stop.set()
+                                    return
+                                buf = resp.read(256 * 1024)
+                                if not buf:
+                                    break
+                                if pos + len(buf) > last + 1:
+                                    buf = buf[:last + 1 - pos]
+                                with lock:
+                                    fh.seek(pos)
+                                    fh.write(buf)
+                                    pos += len(buf)
+                                    done[0] += len(buf)
+                                report()
+                            if pos <= last:
+                                raise RuntimeError("short read")
+                    except Exception as exc:  # noqa: BLE001 - 分块失败时重试
+                        if stop.is_set() or self.cancel.is_set():
+                            return
+                        attempts += 1
+                        if attempts >= 3:
+                            with lock:
+                                error[0] = exc
+                            stop.set()
+                            return
+                        time.sleep(min(2.0, 0.5 * attempts))
+
+        threads = [threading.Thread(target=worker, daemon=True)
+                   for _ in range(max(1, connections))]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        fh.close()
+        report(force=True)
+        with lock:
+            ok = (not stop.is_set() and error[0] is None and done[0] == total)
+        if ok and self.on_progress:
+            try:
+                self.on_progress(1.0, 0, 0, total, title)
+            except Exception:
+                pass
+        return ok
+
+    def _try_parallel_direct(self, url: str, opts: dict):
+        """直链媒体（如 https://.../video.mp4）尝试多线程分段下载；不适用时返回 None。"""
+        settings = self.settings
+        if settings.get("quality") in ("mp3", "m4a"):
+            return None
+        if not self._looks_like_direct_media(url):
+            return None
+        try:
+            connections = max(1, min(16, int(settings.get("fragments") or 4)))
+            if connections <= 1:
+                return None
+            probe_opts = dict(opts)
+            probe_opts["quiet"] = True
+            with yt_dlp.YoutubeDL(probe_opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if not info or info.get("entries") is not None:
+                    return None
+                if info.get("_type") not in (None, "video"):
+                    return None
+                formats = info.get("formats") or []
+                if len(formats) > 1:
+                    return None
+                direct_url = info.get("url") or (formats[0].get("url") if formats else "")
+                if not isinstance(direct_url, str) or not direct_url.lower().startswith(
+                        ("http://", "https://")):
+                    return None
+                ext = str(info.get("ext") or
+                          Path(urlsplit(direct_url).path).suffix.lstrip(".")).lower()
+                if ("." + ext) not in _DIRECT_MEDIA_EXTS:
+                    return None
+                outtmpl = (opts.get("outtmpl") or {}).get("default")
+                if not outtmpl:
+                    return None
+                try:
+                    path = Path(ydl.prepare_filename(info))
+                except Exception:
+                    return None
+                if not path.name or path.exists():
+                    return None
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                except OSError:
+                    return None
+
+                headers = {str(k): str(v)
+                           for k, v in (info.get("http_headers") or {}).items()}
+                if not headers.get("User-Agent"):
+                    headers["User-Agent"] = "Mozilla/5.0"
+                headers["Accept-Encoding"] = "identity"
+                try:
+                    dummy = urllib.request.Request(direct_url)
+                    ydl.cookiejar.add_cookie_header(dummy)
+                    cookie_header = dummy.get_header("Cookie")
+                    if cookie_header:
+                        headers["Cookie"] = cookie_header
+                except Exception:
+                    pass
+
+                proxy = str(settings.get("proxy") or "").strip()
+                opener = self._direct_opener(proxy)
+                total = self._probe_direct(opener, direct_url, headers)
+                if total < 1024 * 1024:
+                    return None
+
+                temp_path = path.with_name(path.name + ".vdpart")
+                try:
+                    with open(temp_path, "wb") as fh:
+                        fh.truncate(total)
+                except OSError:
+                    return None
+                if self.logger:
+                    try:
+                        self.logger.info(tr("使用多线程直链下载（{n} 个连接）", n=connections))
+                    except Exception:
+                        pass
+                title = info.get("title") or info.get("id") or path.stem
+                ok = self._parallel_fetch(opener, direct_url, headers, total,
+                                          temp_path, connections, title)
+                if not ok:
+                    try:
+                        temp_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    if self.cancel.is_set():
+                        return {"ok": False, "cancelled": True,
+                                "error": tr("已取消"), "title": title}
+                    return None
+                try:
+                    os.replace(temp_path, path)
+                except OSError:
+                    try:
+                        temp_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    return None
+                self._file = str(path)
+                if self.on_file:
+                    try:
+                        self.on_file(self._file)
+                    except Exception:
+                        pass
+                return {"ok": True, "cancelled": False, "error": "",
+                        "title": title, "file": str(path)}
+        except Exception:
+            return None
+
     # ---------- 选项 ----------
     def build_opts(self) -> dict:
         s = self.settings
@@ -378,6 +636,9 @@ class DownloadEngine:
     # ---------- 执行 ----------
     def download(self, url: str) -> dict:
         opts = self.build_opts()
+        direct = self._try_parallel_direct(url, opts)
+        if direct is not None:
+            return direct
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)

@@ -19,7 +19,7 @@
 
 ## ⬇️ Download (Windows)
 
-- **Portable build**: [Download video-downloader-v1.2.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.2.0/video-downloader-v1.2.0-win64.zip) (~60 MB)
+- **Portable build**: [Download video-downloader-v1.3.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.3.0/video-downloader-v1.3.0-win64.zip) (~60 MB)
 - All versions: [Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases)
 
 Unzip and double-click `视频下载器.exe`. The UI supports **English and Simplified Chinese** — switch anytime in Settings → Language. Keep the whole folder together: do not delete `_internal` or `ffmpeg.exe`, and do not move the exe out on its own. The archive includes `DISCLAIMER.md`, `COMPLIANCE.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, and the `licenses/` folder.
@@ -32,6 +32,7 @@ Unzip and double-click `视频下载器.exe`. The UI supports **English and Simp
 - **Batch downloads**: one link per line, queued downloads; optional playlist and subtitle download
 - **Quality control**: best (auto-merge) / 4K / 1080p / 720p / 480p / audio-only MP3 / M4A
 - **Live progress**: speed, size, and overall progress with one-click cancel
+- **Multi-connection direct downloads**: direct media URLs (mp4, etc.) are split into parallel Range requests when the server supports it (up to 16 connections)
 - **Choose your folder**: button, menu, `Ctrl+O`, or double-click the path box; remembers the last folder
 - **Custom look**: 6 themes plus custom 4-color palette (background / card / text / accent), applied instantly
 - **Bilingual UI**: English / Simplified Chinese, switch in Settings → Language, applied instantly
@@ -153,6 +154,7 @@ Or run `update.ps1`.
 
 ## 📝 Changelog
 
+- **v1.3.0**: multi-connection Range downloading for direct media files (concurrency up to 16, default 4); HLS/DASH fragment concurrency kept
 - **v1.2.0**: bilingual UI (English / Simplified Chinese), switchable in Settings → Language with instant apply; English screenshots and README
 - **v1.1.1**: added full disclaimer (`DISCLAIMER.md`), compliance statement (`COMPLIANCE.md`), third-party notices (`THIRD_PARTY_NOTICES.md` + `licenses/`), MIT license, compliance hint in the About dialog; build now bundles all docs
 - **v1.1.0**: 6 themes + custom colors (live), config validation, URL scheme filtering, cookie-read concurrency guard, help path fix, README improvements

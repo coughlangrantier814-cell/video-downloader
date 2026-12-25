@@ -1080,10 +1080,10 @@ class App:
 
         tk.Label(body, text=tr("分片并发数"), **label_kw).grid(row=4, column=0,
                                                              sticky="w", pady=(14, 4))
-        ttk.Spinbox(body, from_=1, to=8, textvariable=frag_var, width=5,
+        ttk.Spinbox(body, from_=1, to=16, textvariable=frag_var, width=5,
                     font=(FONT_NAME, 9)).grid(row=4, column=1, sticky="w",
-                                              padx=(12, 0), pady=(14, 4))
-        tk.Label(body, text=tr("网络较慢时调低可提高稳定性。"), **hint_kw).grid(
+                                               padx=(12, 0), pady=(14, 4))
+        tk.Label(body, text=tr("网络较慢时调低可提高稳定性；直链文件也会按此并发分段下载。"), **hint_kw).grid(
             row=5, column=1, sticky="w", padx=(12, 0))
 
         ttk.Checkbutton(body, text=tr("全部完成后自动打开下载文件夹"), variable=open_var,
@@ -1142,7 +1142,7 @@ class App:
             self.cfg["cookies_browser"] = next(
                 (b for b in BROWSERS if tr(b) == selected_cookie), "不使用")
             try:
-                self.cfg["fragments"] = max(1, min(8, int(frag_var.get())))
+                self.cfg["fragments"] = max(1, min(16, int(frag_var.get())))
             except (tk.TclError, ValueError):
                 self.cfg["fragments"] = 4
             self.cfg["open_when_done"] = bool(open_var.get())

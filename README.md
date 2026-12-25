@@ -17,7 +17,7 @@
 
 ## ⬇️ 下载（Windows）
 
-- **免安装版**：[下载 video-downloader-v1.2.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.2.0/video-downloader-v1.2.0-win64.zip)（约 60 MB）
+- **免安装版**：[下载 video-downloader-v1.3.0-win64.zip](https://github.com/coughlangrantier814-cell/video-downloader/releases/download/v1.3.0/video-downloader-v1.3.0-win64.zip)（约 60 MB）
 - 全部版本：[Releases](https://github.com/coughlangrantier814-cell/video-downloader/releases)
 
 解压后双击 `视频下载器.exe`。请保持文件夹完整：`_internal` 和 `ffmpeg.exe` 不能删除，也不要只把 exe 单独拖出来。压缩包内附带 `DISCLAIMER.md`、`COMPLIANCE.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE` 和 `licenses/` 目录。
@@ -30,6 +30,7 @@
 - **批量下载**：一行一个链接，排队下载；播放列表、字幕（如有）可选
 - **画质任选**：最高画质（自动合并）/ 4K / 1080p / 720p / 480p / 仅音频 MP3 / M4A
 - **实时进度**：进度、速度、大小、总进度一目了然，支持随时取消
+- **直链多线程加速**：直链 mp4 等文件在服务器支持 Range 时自动多连接分段下载，并发数最高 16
 - **保存位置随手选**：按钮、菜单、`Ctrl+O` 或双击路径框都能选；记住上次位置
 - **千人千味的外观**：6 套主题 + 自定义 4 色（背景 / 卡片 / 文字 / 强调色），保存即生效
 - **中英双语界面**：设置 → 界面语言，一键切换 简体中文 / English，实时生效
@@ -153,6 +154,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 ## 📝 更新日志
 
+- **v1.3.0**：直链媒体文件支持多线程 Range 分段下载（分片并发数最高 16，默认 4）；保留 HLS/DASH 分片并发下载
 - **v1.2.0**：新增中英双语界面（设置 → 界面语言 一键切换，实时生效），新增英文界面截图与 `README.en.md` 持续同步
 - **v1.1.1**：新增完整免责声明（`DISCLAIMER.md`）、合规性说明（`COMPLIANCE.md`）与第三方许可声明（`THIRD_PARTY_NOTICES.md` + `licenses/`）；新增 MIT 项目许可证；「关于」窗口显示合规提示；打包自动附带全部文档
 - **v1.1.0**：新增 6 套主题与自定义配色（实时生效）；加强配置校验、URL 协议过滤、Cookies 读取并发保护；修复帮助文档路径；完善 README
